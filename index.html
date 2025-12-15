@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Tài Xỉu – Bão + Jackpot + Click Mở</title>
+<style>
+body {
+    background: #222;
+    color: #fff;
+    text-align: center;
+    padding-top: 30px;
+    font-family: Arial;
+}
+h1 { font-size: 35px; margin-bottom: 10px; }
+#money { color: yellow; font-weight: bold; }
+input[type=number] { padding: 10px; font-size: 18px; width: 80px; border-radius: 5px; border: none; margin-right: 10px; }
+button { padding: 12px 30px; font-size: 20px; margin: 10px; border-radius: 10px; border: none; cursor: pointer; background: orange; color: black; transition: 0.2s; }
+button:hover { background: #ffb84d; }
+.dice { width: 70px; height: 70px; background: white; color: black; font-size: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; margin: 10px; cursor: pointer; user-select: none; }
+/* flash Bão */
+.flash-bao { animation: flashBao 0.6s 3; }
+@keyframes flashBao {0%,100%{background: yellow;color:black;}50%{background:red;color:white;}}
+/* flash Jackpot */
+.flash-jack { animation: flashJack 0.8s 5; }
+@keyframes flashJack {0%,100%{background: gold;color:black;}50%{background:red;color:white;}}
+/* popup nạp tiền */
+#popup { display: none; position: fixed; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.8); z-index: 9999; }
+#popupContent { background: #333; padding: 30px; border-radius: 15px; width: 300px; margin: 100px auto; text-align: center; }
+#popupContent input { width: 150px; }
+#popupContent button { margin-top: 15px; }
+</style>
+</head>
+<body>
+
+<h1>🎲 TÀI XỈU – BÃO + JACKPOT + CLICK MỞ</h1>
+<h2>💰 Tiền ảo: <span id="money">100</span></h2>
+
+<input type="number" id="bet" placeholder="Cược" min="1">
+<label style="font-size:18px; margin-left:10px;">
+<input type="checkbox" id="bao"> Cược Bão
+</label>
+<br>
+<button id="btnNap">Nạp tiền</button>
+<br>
+<button id="btnTai">Tài</button>
+<button id="btnXiu">Xỉu</button>
+
+<div>
+    <div class="dice" id="d1">?</div>
+    <div class="dice" id="d2">?</div>
+    <div class="dice" id="d3">?</div>
+</div>
+
+<h2 id="result"></h2>
+
+<div id="popup">
+    <div id="popupContent">
+        <h3>Nạp tiền DEMO</h3>
+        <input type="number" id="napTien" placeholder="Số tiền" min="1"><br>
+        <button id="xacNhanNap">Xác nhận</button>
+        <button id="dongPopup">Đóng</button>
+    </div>
+</div>
+
+<script>
+let money = 100;
+let diceValues = [0,0,0];
+let revealed = [false,false,false];
+let currentChoice = "";
+
+function roll(){ return Math.floor(Math.random()*6)+1; }
+
+function startPlay(choice){
+    let betInput = document.getElementById("bet");
+    let bet = parseInt(betInput.value);
+    if(isNaN(bet)||bet<=0){ alert("Nhập cược hợp lệ!"); return; }
+    if(bet>money){ alert("Bạn không đủ tiền!"); return; }
+    currentChoice = choice;
+    // quay xúc xắc ẩn kết quả
+    for(let i=0;i<3;i++){
+        diceValues[i]=roll();
+        revealed[i]=false;
+        document.getElementById("d"+(i+1)).textContent="?";
+        document.getElementById("d"+(i+1)).classList.remove("flash-bao","flash-jack");
+    }
+    document.getElementById("result").textContent="Click vào từng ô xúc xắc để mở!";
+}
+
+// mở từng ô xúc xắc
+function revealDice(i){
+    if(revealed[i]) return;
+    revealed[i]=true;
+    let d = document.getElementById("d"+(i+1));
+    d.textContent=diceValues[i];
+
+    // khi cả 3 ô mở xong mới tính kết quả
+    if(revealed.every(v=>v)){
+        calculateResult();
+    }
+}
+
+function calculateResult(){
+    let bet = parseInt(document.getElementById("bet").value);
+    let baoCheck = document.getElementById("bao").checked;
+    let a=diceValues[0],b=diceValues[1],c=diceValues[2];
+    let total=a+b+c;
+    let resultText="";
+    let moneyChange=0;
+
+    // Bão
+    if(a===b && b===c){
+        if(baoCheck){
+            moneyChange=bet*100;
+            resultText=`🌪️ BÃO! Bộ ba trúng! Bạn thắng ${moneyChange} tiền!`;
+            for(let i=1;i<=3;i++){ document.getElementById("d"+i).classList.add("flash-bao"); }
+        }else{
+            moneyChange=-bet;
+            resultText=`💥 Bộ ba nhưng không cược Bão, bạn thua ${bet} tiền!`;
+        }
+    }else{
+        let result = total>=11?"tai":"xiu";
+        if(result===currentChoice){
+            // Jackpot 1-5%
+            if(Math.random()<0.05){
+                moneyChange=bet*88;
+                resultText=`🎰 JACKPOT! Bạn thắng 88x cược: ${moneyChange} tiền!`;
+                for(let i=1;i<=3;i++){ document.getElementById("d"+i).classList.add("flash-jack"); }
+            }else{
+                moneyChange=bet;
+                resultText=`🎉 Bạn thắng +${bet} tiền!`;
+            }
+        }else{
+            moneyChange=-bet;
+            resultText=`😢 Bạn thua -${bet} tiền!`;
+        }
+    }
+
+    money+=moneyChange;
+    document.getElementById("money").textContent=money;
+    document.getElementById("result").textContent=resultText;
+
+    // remove flash sau 3s
+    setTimeout(()=>{
+        for(let i=1;i<=3;i++){ document.getElementById("d"+i).classList.remove("flash-bao","flash-jack"); }
+    },3000);
+}
+
+// Gán sự kiện
+document.getElementById("btnTai").onclick = ()=>startPlay("tai");
+document.getElementById("btnXiu").onclick = ()=>startPlay("xiu");
+for(let i=0;i<3;i++){
+    document.getElementById("d"+(i+1)).onclick = ()=>revealDice(i);
+}
+
+// Nạp tiền
+document.getElementById("btnNap").onclick = ()=>{ document.getElementById("popup").style.display="block"; }
+document.getElementById("xacNhanNap").onclick = ()=>{
+    let nap = parseInt(document.getElementById("napTien").value);
+    if(isNaN(nap)||nap<=0){ alert("Nhập số tiền hợp lệ!"); return; }
+    money+=nap;
+    document.getElementById("money").textContent=money;
+    document.getElementById("popup").style.display="none";
+}
+document.getElementById("dongPopup").onclick = ()=>{ document.getElementById("popup").style.display="none"; }
+
+</script>
+</body>
+</html>
+Đã gửi 3 ngày trước
+Viết cho
